@@ -126,6 +126,8 @@ public class Member extends BaseTimeEntity {
         if (interests != null) {
             this.interests.addAll(interests);
         }
+
+        this.interestSchemaVersion = CURRENT_INTEREST_SCHEMA_VERSION;
     }
 
     /** 2-5 비밀번호 재설정 (encodedPassword는 암호화된 값) */
