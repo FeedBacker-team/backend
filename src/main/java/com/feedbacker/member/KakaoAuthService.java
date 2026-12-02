@@ -18,6 +18,7 @@ public class KakaoAuthService {
     private final MemberRepository memberRepository;
     private final AcornWalletService acornWalletService;
     private final AuthTokenService authTokenService;
+    private final WithdrawnMemberService withdrawnMemberService;
 
     /** 3-1 카카오 로그인 (처음이면 자동 가입) */
     @Transactional
@@ -45,6 +46,8 @@ public class KakaoAuthService {
     }
 
     private Member signUp(String kakaoId, String email) {
+        // 탈퇴 후 30일이 지나지 않은 카카오 계정·이메일이면 막음
+        withdrawnMemberService.validateCanSignUp(email, kakaoId);
         // 같은 이메일로 이미 이메일 가입한 계정이 있으면 막음 (계정 자동 연결은 하지 않음)
         if (email != null && memberRepository.existsByEmail(email)) {
             throw new CustomException(HttpStatus.CONFLICT,
