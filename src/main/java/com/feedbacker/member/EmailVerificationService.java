@@ -26,6 +26,7 @@ public class EmailVerificationService {
     private final EmailVerificationRepository emailVerificationRepository;
     private final MemberRepository memberRepository;
     private final EmailSender emailSender;
+    private final WithdrawnMemberService withdrawnMemberService;
 
     /** 1-1 인증번호 발송 */
     @Transactional
@@ -36,6 +37,8 @@ public class EmailVerificationService {
         if (memberRepository.existsByEmail(email)) {
             throw new CustomException(HttpStatus.CONFLICT, "이미 가입된 이메일입니다.");
         }
+        // 탈퇴 후 30일이 지나지 않은 이메일이면 막음
+        withdrawnMemberService.validateCanSignUp(email, null);
 
         EmailVerification verification = emailVerificationRepository.findByEmail(email)
                 .orElseGet(() -> EmailVerification.of(email));

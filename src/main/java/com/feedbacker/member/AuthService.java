@@ -25,6 +25,7 @@ public class AuthService {
     private final AuthTokenService authTokenService;
     private final JwtTokenProvider jwtTokenProvider;
     private final PasswordEncoder passwordEncoder;
+    private final WithdrawnMemberService withdrawnMemberService;
 
     /** 1-3 이메일 회원가입 (가입 즉시 로그인) */
     @Transactional
@@ -35,6 +36,8 @@ public class AuthService {
             throw new CustomException(HttpStatus.CONFLICT,
                     "이메일 인증이 완료되지 않았거나 이미 존재하는 계정입니다.");
         }
+        // 인증 도중에 탈퇴한 경우까지 막기 위해 가입 직전에 한 번 더 확인
+        withdrawnMemberService.validateCanSignUp(email, null);
 
         Member member = memberRepository.save(
                 Member.createEmailMember(email, passwordEncoder.encode(password)));
