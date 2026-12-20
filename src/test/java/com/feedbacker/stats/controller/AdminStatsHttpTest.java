@@ -11,9 +11,11 @@ import com.feedbacker.member.Member;
 import com.feedbacker.member.MemberRepository;
 import com.feedbacker.stats.domain.dto.DailyActivityStats;
 import com.feedbacker.stats.domain.dto.DailySignupStats;
+import com.feedbacker.stats.domain.dto.response.RetentionResponse;
 import com.feedbacker.stats.service.ActivityRecorder;
 import com.feedbacker.stats.service.ActivityStatsService;
 import com.feedbacker.stats.service.AdminStatsService;
+import com.feedbacker.stats.service.RetentionStatsService;
 import com.feedbacker.stats.service.SignupStatsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -46,10 +48,12 @@ class AdminStatsHttpTest {
 
     private static final String SUMMARY = "/api/admin/stats/summary";
     private static final String DAILY = "/api/admin/stats/users/daily";
+    private static final String RETENTION = "/api/admin/stats/retention";
 
     @Autowired MockMvc mvc;
     @MockitoBean SignupStatsService signupStats;
     @MockitoBean ActivityStatsService activityStats;
+    @MockitoBean RetentionStatsService retentionStats;
     @MockitoBean JwtTokenProvider tokens;
     @MockitoBean MemberRepository members;
     @MockitoBean ActivityRecorder activityRecorder;
@@ -135,15 +139,42 @@ class AdminStatsHttpTest {
         verifyNoInteractions(signupStats, activityStats);
     }
 
+    @Test
+    @DisplayName("리텐션은 기본 5주를 조회하고, 집계할 수 없는 값은 null로 준다")
+    void retention() throws Exception {
+        LocalDate start = LocalDate.of(2026, 11, 2);
+        when(retentionStats.getWeekly(any(), eq(5))).thenReturn(new RetentionResponse(List.of(
+                new RetentionResponse.Cohort(start, start.plusDays(6), 7412, 48.2, 35.1, 0.0, null))));
+
+        mvc.perform(getAs(Authority.ADMIN, RETENTION)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.cohorts[0].length()").value(7))
+                .andExpect(jsonPath("$.cohorts[0].start_date").value("2026-11-02"))
+                .andExpect(jsonPath("$.cohorts[0].end_date").value("2026-11-08"))
+                .andExpect(jsonPath("$.cohorts[0].signups").value(7412))
+                .andExpect(jsonPath("$.cohorts[0].d1").value(48.2))
+                .andExpect(jsonPath("$.cohorts[0].d7").value(35.1))
+                .andExpect(jsonPath("$.cohorts[0].d14").value(0.0))
+                .andExpect(jsonPath("$.cohorts[0].d30").value((Object) null));
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {SUMMARY, DAILY})
+    @ValueSource(strings = {"0", "-1", "27", "abc"})
+    @DisplayName("잘못된 주 수는 400")
+    void invalidWeeks(String weeks) throws Exception {
+        mvc.perform(getAs(Authority.ADMIN, RETENTION).param("weeks", weeks)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+        verifyNoInteractions(retentionStats);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {SUMMARY, DAILY, RETENTION})
     @DisplayName("일반 회원은 403")
     void forbidden(String url) throws Exception {
         mvc.perform(getAs(Authority.USER, url)).andExpect(status().isForbidden());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {SUMMARY, DAILY})
+    @ValueSource(strings = {SUMMARY, DAILY, RETENTION})
     @DisplayName("비로그인은 401")
     void unauthorized(String url) throws Exception {
         mvc.perform(get(url)).andExpect(status().isUnauthorized());

@@ -1,6 +1,7 @@
 package com.feedbacker.stats.controller;
 
 import com.feedbacker.stats.domain.dto.response.DailyUserStatsResponse;
+import com.feedbacker.stats.domain.dto.response.RetentionResponse;
 import com.feedbacker.stats.domain.dto.response.StatsSummaryResponse;
 import com.feedbacker.stats.service.AdminStatsService;
 import lombok.RequiredArgsConstructor;
@@ -32,5 +33,11 @@ public class AdminStatsController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
     ) {
         return adminStatsService.getDaily(from, to);
+    }
+
+    /** 가입 주차별 리텐션 D+1·7·14·30 (이미 끝난 최근 weeks개 주, 최대 26주) */
+    @GetMapping("/retention")
+    public RetentionResponse getRetention(@RequestParam(defaultValue = "5") int weeks) {
+        return adminStatsService.getRetention(weeks);
     }
 }

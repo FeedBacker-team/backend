@@ -4,6 +4,7 @@ import com.feedbacker.global.common.CustomException;
 import com.feedbacker.stats.domain.dto.DailyActivityStats;
 import com.feedbacker.stats.domain.dto.DailySignupStats;
 import com.feedbacker.stats.domain.dto.response.DailyUserStatsResponse;
+import com.feedbacker.stats.domain.dto.response.RetentionResponse;
 import com.feedbacker.stats.domain.dto.response.StatsSummaryResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,9 +25,11 @@ public class AdminStatsService {
 
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final int DEFAULT_DAYS = 30;
+    private static final int MAX_RETENTION_WEEKS = 26;
 
     private final SignupStatsService signupStatsService;
     private final ActivityStatsService activityStatsService;
+    private final RetentionStatsService retentionStatsService;
 
     @Transactional(readOnly = true)
     public StatsSummaryResponse getSummary() {
@@ -50,6 +53,15 @@ public class AdminStatsService {
         return new DailyUserStatsResponse(signups.stream()
                 .map(signup -> DailyUserStatsResponse.Day.of(signup, activities.get(signup.date())))
                 .toList());
+    }
+
+    @Transactional(readOnly = true)
+    public RetentionResponse getRetention(int weeks) {
+        if (weeks < 1 || weeks > MAX_RETENTION_WEEKS) {
+            throw new CustomException(HttpStatus.BAD_REQUEST,
+                    "조회할 주 수는 1~" + MAX_RETENTION_WEEKS + " 사이여야 합니다.");
+        }
+        return retentionStatsService.getWeekly(LocalDate.now(SEOUL), weeks);
     }
 
     private static void validatePeriod(LocalDate from, LocalDate to, LocalDate today) {
