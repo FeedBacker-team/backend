@@ -7,6 +7,7 @@ import com.feedbacker.member.Authority;
 import com.feedbacker.member.Member;
 import com.feedbacker.member.MemberRepository;
 import com.feedbacker.project.service.ProjectService;
+import com.feedbacker.stats.service.ActivityRecorder;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,6 +35,7 @@ class ProjectViewHttpTest {
     @MockitoBean ProjectService service;
     @MockitoBean JwtTokenProvider tokens;
     @MockitoBean MemberRepository members;
+    @MockitoBean ActivityRecorder activityRecorder;
     final UUID project = UUID.randomUUID();
     final String detail = "/api/projects/" + project;
 

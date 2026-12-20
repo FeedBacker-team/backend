@@ -1,8 +1,10 @@
 package com.feedbacker.global.jwt;
 
+import com.feedbacker.global.common.ClientPlatform;
 import com.feedbacker.global.security.CustomUserDetails;
 import com.feedbacker.member.Member;
 import com.feedbacker.member.MemberRepository;
+import com.feedbacker.stats.service.ActivityRecorder;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,6 +28,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
     private final MemberRepository memberRepository;
+    private final ActivityRecorder activityRecorder;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
@@ -51,5 +54,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         CustomUserDetails user = new CustomUserDetails(member.getId(), member.getAuthority());
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
+        activityRecorder.record(member.getId(), ClientPlatform.fromHeader(request.getHeader(ClientPlatform.HEADER)));
     }
 }
