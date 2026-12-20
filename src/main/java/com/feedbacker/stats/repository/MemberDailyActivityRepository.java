@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -26,6 +27,13 @@ public class MemberDailyActivityRepository {
                 .param("memberId", memberId)
                 .param("platform", platform.name())
                 .update();
+    }
+
+    /** 활동 기록이 시작된 날짜. 기록이 하나도 없으면 빈 값 */
+    public Optional<LocalDate> findFirstDate() {
+        return jdbcClient.sql("SELECT activity_date FROM member_daily_activity ORDER BY activity_date LIMIT 1")
+                .query(LocalDate.class)
+                .optional();
     }
 
     /** from~to의 모든 날짜에 대해 DAU와 MAU(당일 포함 최근 30일)를 계산 */

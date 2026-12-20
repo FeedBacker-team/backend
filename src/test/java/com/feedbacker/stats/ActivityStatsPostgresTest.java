@@ -64,8 +64,26 @@ class ActivityStatsPostgresTest {
         activities.insertIfAbsent(DAY1, UUID.randomUUID(), WEB);
 
         assertThat(service.getDaily(DAY1, DAY2)).containsExactly(
-                new DailyActivityStats(DAY1, 2, Map.of(WEB, 2L, IOS, 1L, ANDROID, 0L), 2),
-                new DailyActivityStats(DAY2, 0, Map.of(WEB, 0L, IOS, 0L, ANDROID, 0L), 2));
+                new DailyActivityStats(DAY1, 2L, Map.of(WEB, 2L, IOS, 1L, ANDROID, 0L), null),
+                new DailyActivityStats(DAY2, 0L, Map.of(WEB, 0L, IOS, 0L, ANDROID, 0L), null));
+    }
+
+    @Test
+    @DisplayName("기록을 시작하기 전의 DAU와 30일 치가 쌓이기 전의 MAU는 null이다")
+    void unavailable() {
+        LocalDate firstDate = DAY1.minusDays(28);
+        activities.insertIfAbsent(firstDate, UUID.randomUUID(), WEB);
+
+        assertThat(service.getDaily(firstDate.minusDays(1), firstDate)).containsExactly(
+                new DailyActivityStats(firstDate.minusDays(1), null, null, null),
+                new DailyActivityStats(firstDate, 1L, Map.of(WEB, 1L, IOS, 0L, ANDROID, 0L), null));
+        assertThat(service.getDaily(DAY1, DAY2)).extracting(DailyActivityStats::mau).containsExactly(null, 1L);
+    }
+
+    @Test
+    @DisplayName("기록이 하나도 없으면 모두 null이다")
+    void noRecords() {
+        assertThat(service.getDaily(DAY1, DAY1)).containsExactly(new DailyActivityStats(DAY1, null, null, null));
     }
 
     @Test
