@@ -1,10 +1,12 @@
 package com.feedbacker.member;
 
+import com.feedbacker.global.common.ClientPlatform;
 import com.feedbacker.global.common.CustomException;
 import com.feedbacker.global.jwt.JwtTokenProvider;
 import com.feedbacker.member.dto.AuthResponse;
 import com.feedbacker.member.dto.TokenRefreshResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -26,10 +28,11 @@ public class AuthService {
     private final JwtTokenProvider jwtTokenProvider;
     private final PasswordEncoder passwordEncoder;
     private final WithdrawnMemberService withdrawnMemberService;
+    private final ApplicationEventPublisher eventPublisher;
 
     /** 1-3 이메일 회원가입 (가입 즉시 로그인) */
     @Transactional
-    public LoginResult signUp(String rawEmail, String password) {
+    public LoginResult signUp(String rawEmail, String password, ClientPlatform platform) {
         String email = EmailVerificationService.normalize(rawEmail);
 
         if (memberRepository.existsByEmail(email) || !emailVerificationService.isVerified(email)) {
@@ -43,6 +46,7 @@ public class AuthService {
                 Member.createEmailMember(email, passwordEncoder.encode(password)));
         acornWalletService.createForNewMember(member);
         emailVerificationService.consume(email);
+        eventPublisher.publishEvent(new MemberSignedUpEvent(member.getId(), member.getProvider(), platform));
 
         return loginResult(member);
     }
