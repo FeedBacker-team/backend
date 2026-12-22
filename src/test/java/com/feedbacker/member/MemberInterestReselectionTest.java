@@ -85,7 +85,7 @@ class MemberInterestReselectionTest {
 
     @Test
     void invalidProfileInterestsDoNotCompleteReselection() {
-        assertThatThrownBy(() -> service.updateProfile(memberId, profileRequest(List.of("WEB"))))
+        assertThatThrownBy(() -> service.updateProfile(memberId, profileRequest(List.of("INVALID_TAG"))))
                 .isInstanceOf(CustomException.class)
                 .hasMessage("관심 분야를 올바르게 선택해 주세요.");
         em.clear();
