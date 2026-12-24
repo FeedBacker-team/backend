@@ -1,5 +1,6 @@
 package com.feedbacker.member;
 
+import com.feedbacker.global.common.ClientPlatform;
 import com.feedbacker.member.dto.AuthResponse;
 import com.feedbacker.member.dto.EmailVerificationRequest;
 import com.feedbacker.member.dto.EmailVerificationResponse;
@@ -20,6 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -50,8 +52,11 @@ public class AuthController {
 
     // 1-3. 이메일 회원가입 (가입 즉시 로그인)
     @PostMapping("/signup")
-    public ResponseEntity<AuthResponse> signUp(@Valid @RequestBody SignUpRequest request) {
-        AuthService.LoginResult result = authService.signUp(request.email(), request.password());
+    public ResponseEntity<AuthResponse> signUp(
+            @Valid @RequestBody SignUpRequest request,
+            @RequestHeader(name = ClientPlatform.HEADER, required = false) String platform) {
+        AuthService.LoginResult result = authService.signUp(
+                request.email(), request.password(), ClientPlatform.fromHeader(platform));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .header(HttpHeaders.SET_COOKIE, cookieFactory.create(result.refreshToken()).toString())
                 .body(result.response());
@@ -68,8 +73,11 @@ public class AuthController {
 
     // 3-1. 카카오 소셜 로그인 및 자동 가입
     @PostMapping("/kakao")
-    public ResponseEntity<KakaoAuthResponse> loginKakao(@Valid @RequestBody KakaoLoginRequest request) {
-        KakaoAuthService.KakaoLoginResult result = kakaoAuthService.login(request.authorizationCode(), request.redirectUri());
+    public ResponseEntity<KakaoAuthResponse> loginKakao(
+            @Valid @RequestBody KakaoLoginRequest request,
+            @RequestHeader(name = ClientPlatform.HEADER, required = false) String platform) {
+        KakaoAuthService.KakaoLoginResult result = kakaoAuthService.login(
+                request.authorizationCode(), request.redirectUri(), ClientPlatform.fromHeader(platform));
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookieFactory.create(result.refreshToken()).toString())
                 .body(result.response());

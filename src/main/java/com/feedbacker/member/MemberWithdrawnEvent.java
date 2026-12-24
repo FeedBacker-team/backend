@@ -10,6 +10,7 @@ import java.util.UUID;
  * 모집글이 프로젝트를 참조하므로 아래 순서를 지켜야 한다.
  *   - @Order(1) 피드백: 참여 중인 피드백 정리, 내 모집글 정산 후 물리 삭제
  *   - @Order(2) 프로젝트: 내 프로젝트 물리 삭제
+ *   - @Order(3) 통계: 탈퇴일 기록 (순서와 무관)
  */
 public record MemberWithdrawnEvent(UUID memberId) {
 }

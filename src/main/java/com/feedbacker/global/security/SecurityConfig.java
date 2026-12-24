@@ -4,6 +4,7 @@ import com.feedbacker.global.jwt.JwtAuthenticationEntryPoint;
 import com.feedbacker.global.jwt.JwtAuthenticationFilter;
 import com.feedbacker.global.jwt.JwtTokenProvider;
 import com.feedbacker.member.MemberRepository;
+import com.feedbacker.stats.service.ActivityRecorder;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,6 +35,7 @@ public class SecurityConfig {
     private final JwtTokenProvider jwtTokenProvider;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final MemberRepository memberRepository;
+    private final ActivityRecorder activityRecorder;
 
     @Value("${cors.allowed-origins}")
     private String allowedOrigins;
@@ -86,7 +88,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
 
                 )
-                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider, memberRepository),
+                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider, memberRepository, activityRecorder),
                         UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
