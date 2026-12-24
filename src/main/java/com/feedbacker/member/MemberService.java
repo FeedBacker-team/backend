@@ -25,6 +25,8 @@ import java.util.regex.Pattern;
 public class MemberService {
 
     private static final Pattern NICKNAME_PATTERN = Pattern.compile("^\\S{1,10}$");
+    private static final Pattern LINK_URL_PATTERN = Pattern.compile("^https?://\\S+$");
+    private static final int MAX_LINK_URL_LENGTH = 512;
 
     private final MemberRepository memberRepository;
     private final SupabaseStorageService storageService;
@@ -48,6 +50,7 @@ public class MemberService {
                 .orElseThrow(() -> new CustomException(HttpStatus.NOT_FOUND, "회원 정보를 찾을 수 없습니다."));
 
         Role role = parseRole(request.role());
+        List<MemberLink> links = parseLinks(request.links(), request.introLink());
         List<ProjectTag> interests = parseInterests(request.interests());
 
         if (isNicknameTaken(request.nickname(), memberId)) {
@@ -58,7 +61,8 @@ public class MemberService {
                 blankToNull(request.profileImagePath()),
                 request.nickname(),
                 role,
-                blankToNull(request.introLink()),
+                blankToNull(request.bio()),
+                links,
                 interests);
 
         try {
@@ -83,7 +87,44 @@ public class MemberService {
         }
     }
 
-    /** 안 보내거나 빈 배열이면 빈 목록, 보내면 1~5개 + 중복 불가 */
+    /**
+     * 4-2 소개 링크 (최대 3개, 같은 종류 여러 개 가능).
+     * links를 안 보냈으면 예전 방식의 intro_link를 링크 1개(ETC)로 저장한다 (프론트 전환 기간용).
+     * links를 보내면 intro_link는 무시하고, 빈 배열이면 링크를 모두 지운다
+     */
+    private List<MemberLink> parseLinks(List<ProfileUpdateRequest.LinkRequest> values, String introLink) {
+        if (values == null) {
+            String legacyLink = blankToNull(introLink);
+            return legacyLink == null ? List.of() : List.of(new MemberLink(MemberLink.Type.ETC, legacyLink));
+        }
+        if (values.size() > MemberLink.MAX_COUNT) {
+            throw new CustomException(HttpStatus.BAD_REQUEST, "링크는 최대 3개까지 등록할 수 있습니다.");
+        }
+
+        List<MemberLink> result = new ArrayList<>();
+        for (ProfileUpdateRequest.LinkRequest value : values) {
+            MemberLink.Type type = parseLinkType(value == null ? null : value.type());
+            String url = value.url() == null ? null : value.url().trim();
+            if (url == null || !LINK_URL_PATTERN.matcher(url).matches()) {
+                throw new CustomException(HttpStatus.BAD_REQUEST, "링크는 http:// 또는 https://로 시작하는 URL이어야 합니다.");
+            }
+            if (url.length() > MAX_LINK_URL_LENGTH) {
+                throw new CustomException(HttpStatus.BAD_REQUEST, "링크는 512자 이내로 입력해 주세요.");
+            }
+            result.add(new MemberLink(type, url));
+        }
+        return result;
+    }
+
+    private MemberLink.Type parseLinkType(String value) {
+        try {
+            return MemberLink.Type.valueOf(value.trim().toUpperCase());
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw new CustomException(HttpStatus.BAD_REQUEST, "링크 종류를 올바르게 선택해 주세요.");
+        }
+    }
+
+    /** 안 보내거나 빈 배열이면 빈 목록, 보내면 중복 불가 (개수 제한 없음) */
     private List<ProjectTag> parseInterests(List<String> values) {
         if (values == null || values.isEmpty()) {
             return List.of();
@@ -123,6 +164,15 @@ public class MemberService {
         return ProfileResponse.from(member, toImageUrl(member.getProfileImage()));
     }
 
+    /** 4-3 다른 사용자 프로필 조회 (없는 회원, 탈퇴한 회원, 프로필 미완성 회원은 404) */
+    @Transactional(readOnly = true)
+    public PublicProfileResponse getPublicProfile(UUID userId) {
+        Member member = memberRepository.findById(userId)
+                .filter(Member::isProfileCompleted)
+                .orElseThrow(() -> new CustomException(HttpStatus.NOT_FOUND, "회원 정보를 찾을 수 없습니다."));
+        return PublicProfileResponse.from(member, toImageUrl(member.getProfileImage()));
+    }
+
     @Transactional
     public void updateInterests(
             UUID memberId,
@@ -130,9 +180,9 @@ public class MemberService {
     ){
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new CustomException(
-                HttpStatus.NOT_FOUND,
-                "회원 정보를 찾을 수 없습니다."
-        ));
+                        HttpStatus.NOT_FOUND,
+                        "회원 정보를 찾을 수 없습니다."
+                ));
 
         if (request.interests() == null) {
             throw new CustomException(

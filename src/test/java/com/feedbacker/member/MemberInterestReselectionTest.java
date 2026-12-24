@@ -45,7 +45,7 @@ class MemberInterestReselectionTest {
     @BeforeEach
     void createLegacyMember() {
         Member member = members.save(Member.createEmailMember("interest@example.com", "password"));
-        member.updateProfile(null, "기존회원", Role.DEVELOPER, null, List.of(ProjectTag.COMMERCE));
+        member.updateProfile(null, "기존회원", Role.DEVELOPER, null, null, List.of(ProjectTag.COMMERCE));
         em.persist(AcornWallet.create(member, 100));
         em.flush();
         memberId = member.getId();
@@ -113,7 +113,7 @@ class MemberInterestReselectionTest {
     }
 
     private ProfileUpdateRequest profileRequest(List<String> interests) {
-        return new ProfileUpdateRequest(null, "수정회원", "DEVELOPER", null, interests);
+        return new ProfileUpdateRequest(null, "수정회원", "DEVELOPER", null, null, null, interests);
     }
 
     private void assertPersistedSelection(List<String> expected) {
