@@ -3,6 +3,8 @@ package com.feedbacker.stats;
 import com.feedbacker.acorn.service.AcornHistoryService;
 import com.feedbacker.global.common.ClientPlatform;
 import com.feedbacker.global.jwt.JwtTokenProvider;
+import com.feedbacker.global.outbox.OutboxRelay;
+import com.feedbacker.global.outbox.OutboxService;
 import com.feedbacker.member.*;
 import com.feedbacker.member.dto.KakaoUserInfoResponse;
 import com.feedbacker.stats.domain.MemberSignupLog;
@@ -44,7 +46,8 @@ import static org.mockito.Mockito.when;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({AuthService.class, KakaoAuthService.class, WithdrawService.class, WithdrawnMemberService.class,
-        AcornWalletService.class, AcornHistoryService.class, MemberSignupLogListener.class})
+        AcornWalletService.class, AcornHistoryService.class, MemberSignupLogListener.class,
+        OutboxService.class, OutboxRelay.class})
 @DisplayName("가입·탈퇴 통계 기록")
 class MemberSignupLogTest {
 
@@ -76,7 +79,7 @@ class MemberSignupLogTest {
 
     @AfterEach
     void cleanUp() {
-        for (String table : new String[]{"member_signup_log", "withdrawn_member", "acorn_history", "acorn_wallet", "member"}) {
+        for (String table : new String[]{"member_signup_log", "outbox_event", "withdrawn_member", "acorn_history", "acorn_wallet", "member"}) {
             jdbc.update("DELETE FROM " + table);
         }
     }

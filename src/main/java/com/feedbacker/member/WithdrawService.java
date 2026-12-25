@@ -1,6 +1,7 @@
 package com.feedbacker.member;
 
 import com.feedbacker.global.common.CustomException;
+import com.feedbacker.global.outbox.OutboxService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -11,6 +12,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -28,6 +30,7 @@ public class WithdrawService {
 	private final ApplicationEventPublisher eventPublisher;
 	private final KakaoClient kakaoClient;
 	private final WithdrawnMemberService withdrawnMemberService;
+	private final OutboxService outboxService;
 
 	@Transactional
 	public void withdraw(UUID memberId, String password) {
@@ -58,7 +61,10 @@ public class WithdrawService {
 		// 4. 30일 재가입 제한용 기록 (원본 대신 해시값만 저장)
 		withdrawnMemberService.record(email, provider == AuthProvider.KAKAO ? providerId : null);
 
-		// 5. 카카오 연결 끊기는 DB 삭제가 확정된 뒤에 한다 (외부 호출은 롤백할 수 없으므로)
+		// 5. 탈퇴와 별도로 처리해도 되는 작업은 커밋 후 아웃박스로 전달
+		outboxService.record(new MemberWithdrawalCompletedEvent(memberId, Instant.now()));
+
+		// 6. 카카오 연결 끊기는 DB 삭제가 확정된 뒤에 한다 (외부 호출은 롤백할 수 없으므로)
 		if (provider == AuthProvider.KAKAO && StringUtils.hasText(providerId)) {
 			unlinkKakaoAfterCommit(providerId);
 		}
