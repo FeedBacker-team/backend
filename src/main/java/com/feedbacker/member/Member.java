@@ -7,6 +7,8 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -63,8 +65,18 @@ public class Member extends BaseTimeEntity {
     @Column(length = 512)
     private String profileImage;
 
+    // ⚠️ 대체 예정: 예전 소개 링크(intro_link). 프론트가 links로 바꿀 때까지 첫 번째 링크를 같이 저장
     @Column(length = 512)
     private String portfolioLink;
+
+    // 자기소개 (100자 이내)
+    @Column(length = 100)
+    private String bio;
+
+    // 소개 링크 (최대 3개, JSON 배열로 저장)
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false)
+    private List<MemberLink> links = new ArrayList<>();
 
     @Column(nullable = false, precision = 5, scale = 2)
     private BigDecimal humidity = DEFAULT_HUMIDITY;
@@ -115,13 +127,16 @@ public class Member extends BaseTimeEntity {
         return new Member(email, null, AuthProvider.KAKAO, kakaoId);
     }
 
-    /** 4-2 기본 프로필 설정 */
-    public void updateProfile(String profileImage, String nickname, Role role,
-                              String portfolioLink, List<ProjectTag> interests) {
+    /** 4-2 기본 프로필 설정 (links는 서비스에서 검증한 값, 최대 3개) */
+    public void updateProfile(String profileImage, String nickname, Role role, String bio,
+                              List<MemberLink> links, List<ProjectTag> interests) {
         this.profileImage = profileImage;
         this.nickname = nickname;
         this.role = role;
-        this.portfolioLink = portfolioLink;
+        this.bio = bio;
+        this.links = links == null ? new ArrayList<>() : new ArrayList<>(links);
+        // 예전 intro_link를 쓰는 화면을 위해 첫 번째 링크를 같이 저장 (프론트 전환 후 삭제 예정)
+        this.portfolioLink = this.links.isEmpty() ? null : this.links.get(0).url();
         this.interests.clear();
         if (interests != null) {
             this.interests.addAll(interests);
@@ -234,6 +249,10 @@ public class Member extends BaseTimeEntity {
 
     public List<ProjectTag> getInterests() {
         return List.copyOf(interests);
+    }
+
+    public List<MemberLink> getLinks() {
+        return List.copyOf(links);
     }
 
 }
