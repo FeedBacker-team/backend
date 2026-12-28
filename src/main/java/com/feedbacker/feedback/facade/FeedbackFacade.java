@@ -2,8 +2,8 @@ package com.feedbacker.feedback.facade;
 
 import com.feedbacker.feedback.domain.Feedback;
 import com.feedbacker.feedback.domain.QuestionAnswer;
-import com.feedbacker.feedback.domain.dto.request.FeedbackObjectRequest;
 import com.feedbacker.feedback.domain.dto.request.FeedbackRejectRequest;
+import com.feedbacker.feedback.objection.app.usecase.CancelObjectionByTesterWithdrawalUseCase;
 import com.feedbacker.feedback.domain.dto.request.FeedbackSubmitRequest;
 import com.feedbacker.feedback.domain.dto.response.FeedbackDetailResponse;
 import com.feedbacker.feedback.domain.dto.response.FeedbackResponse;
@@ -42,6 +42,7 @@ public class FeedbackFacade {
     private final QuestionService questionService;
     private final QuestionAnswerService questionAnswerService;
     private final FeedbackRewardService feedbackRewardService;
+    private final CancelObjectionByTesterWithdrawalUseCase cancelObjectionByTesterWithdrawalUseCase;
 
     @Transactional
     public FeedbackSubmitResponse submit(UUID memberId, FeedbackSubmitRequest request) {
@@ -111,13 +112,6 @@ public class FeedbackFacade {
         // 이후 거부 사유 검증 로직 추가할 예정
     }
 
-    @Transactional
-    public void object(UUID memberId, FeedbackObjectRequest request, UUID feedbackId) {
-        Feedback feedback = feedbackService.getFeedbackForUpdate(feedbackId);
-        feedback.object(memberId, request);
-        // 이후 어드민에 이의제기 신청 알림 추가할 예정
-    }
-
     /** 응답 기한이 지난 제출 피드백을 모집글 단위로 자동 승인 (스케줄러 전용) */
     @Transactional
     public int autoAcceptOverdue(UUID feedbackPostId) {
@@ -177,7 +171,10 @@ public class FeedbackFacade {
                     feedback.cancelByForceDelete(now);
                     feedbackPost.plusRemainSlotCount();
                 }
-                case OBJECTED -> feedback.cancelObjectionByTesterWithdrawal();
+                case OBJECTED -> {
+                    feedback.cancelObjectionByTesterWithdrawal();
+                    cancelObjectionByTesterWithdrawalUseCase.execute(feedback.getId());
+                }
                 default -> { }
             }
         }

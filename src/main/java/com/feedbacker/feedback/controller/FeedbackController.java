@@ -1,6 +1,5 @@
 package com.feedbacker.feedback.controller;
 
-import com.feedbacker.feedback.domain.dto.request.FeedbackObjectRequest;
 import com.feedbacker.feedback.domain.dto.request.FeedbackRejectRequest;
 import com.feedbacker.feedback.domain.dto.response.FeedbackDetailResponse;
 import com.feedbacker.feedback.domain.dto.response.FeedbackSubmitResponse;
@@ -61,15 +60,6 @@ public class FeedbackController {
             @PathVariable UUID feedbackId
     ) {
         feedbackFacade.reject(user.getMemberId(), request, feedbackId);
-    }
-
-    @PatchMapping("/{feedbackId}/objection")
-    public void object(
-            @AuthenticationPrincipal CustomUserDetails user,
-            @Valid @RequestBody FeedbackObjectRequest request,
-            @PathVariable UUID feedbackId
-    ) {
-        feedbackFacade.object(user.getMemberId(), request, feedbackId);
     }
 
 }

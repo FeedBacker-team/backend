@@ -1,10 +1,9 @@
 package com.feedbacker.feedbackpost.service;
 
 import com.feedbacker.feedback.domain.Feedback;
-import com.feedbacker.feedback.domain.dto.request.FeedbackObjectRequest;
 import com.feedbacker.feedback.domain.dto.request.FeedbackRejectRequest;
 import com.feedbacker.feedback.domain.type.FeedbackStatus;
-import com.feedbacker.feedback.domain.type.ObjectType;
+import com.feedbacker.feedback.objection.app.usecase.AcceptObjectionByWriterWithdrawalUseCase;
 import com.feedbacker.feedback.domain.type.RejectType;
 import com.feedbacker.feedback.repository.FeedbackRepository;
 import com.feedbacker.feedback.service.FeedbackRewardService;
@@ -57,6 +56,7 @@ class FeedbackPostDeleteServiceTest {
     @Autowired EntityManager entityManager;
 
     private FeedbackRewardService feedbackRewardService;
+    private AcceptObjectionByWriterWithdrawalUseCase acceptObjectionByWriterWithdrawalUseCase;
     private FeedbackPostDeleteService deleteService;
     private Member writer;
     private Project project;
@@ -64,6 +64,7 @@ class FeedbackPostDeleteServiceTest {
     @BeforeEach
     void setUp() {
         feedbackRewardService = mock(FeedbackRewardService.class);
+        acceptObjectionByWriterWithdrawalUseCase = mock(AcceptObjectionByWriterWithdrawalUseCase.class);
         deleteService = new FeedbackPostDeleteService(
                 mock(FeedbackPostService.class),
                 feedbackPostRepository,
@@ -71,7 +72,8 @@ class FeedbackPostDeleteServiceTest {
                 feedbackRewardService,
                 mock(FeedbackPostCompleteService.class),
                 mock(SupabaseStorageService.class),
-                entityManager
+                entityManager,
+                acceptObjectionByWriterWithdrawalUseCase
         );
         writer = memberRepository.save(Member.createEmailMember("writer@example.com", "test-password"));
         project = projectRepository.save(Project.create(
@@ -106,6 +108,7 @@ class FeedbackPostDeleteServiceTest {
         assertThat(objected.getRewardAcorn()).isEqualTo(REWARD);
         assertThat(List.of(submitted, writing, objected)).allMatch(feedback -> !feedback.hasFeedbackPost());
         verify(feedbackRewardService, times(3)).payReward(any(), any());
+        verify(acceptObjectionByWriterWithdrawalUseCase).execute(objectedId);
     }
 
     @Test
@@ -144,7 +147,7 @@ class FeedbackPostDeleteServiceTest {
         }
         if (status == FeedbackStatus.OBJECTED) {
             feedback.reject(new FeedbackRejectRequest(RejectType.LOW_EFFORT_ANSWER, "거절 사유".repeat(30)));
-            feedback.object(tester.getId(), new FeedbackObjectRequest(ObjectType.FAITHFUL_ANSWER, "성실하게 작성했습니다."));
+            feedback.markObjected();
         }
         return feedbackRepository.save(feedback).getId();
     }
