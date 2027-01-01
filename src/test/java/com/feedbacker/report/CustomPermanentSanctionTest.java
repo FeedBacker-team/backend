@@ -54,7 +54,7 @@ class CustomPermanentSanctionTest {
         var before = member.getBannedUntil();
         when(reports.findById(reportId)).thenReturn(Optional.of(report));
         when(report.getSuspectId()).thenReturn(suspectId);
-        when(members.findById(suspectId)).thenReturn(Optional.of(member));
+        when(members.findByIdForUpdate(suspectId)).thenReturn(Optional.of(member));
 
         service.sanction(UUID.randomUUID(), reportId, request(ReportAction.CUSTOM, null, true, null));
 

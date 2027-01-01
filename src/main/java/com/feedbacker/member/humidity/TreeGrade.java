@@ -1,4 +1,4 @@
-package com.feedbacker.member;
+package com.feedbacker.member.humidity;
 
 import java.math.BigDecimal;
 

@@ -2,19 +2,24 @@ package com.feedbacker.member;
 
 import com.feedbacker.acorn.domain.AcornHistory;
 import com.feedbacker.global.common.BaseTimeEntity;
+import com.feedbacker.member.humidity.HumidityPolicy;
+import com.feedbacker.member.humidity.TreeGrade;
 import com.feedbacker.project.domain.ProjectTag;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 @Entity
+@DynamicUpdate
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(uniqueConstraints = @UniqueConstraint(
@@ -68,6 +73,12 @@ public class Member extends BaseTimeEntity {
 
     @Column(nullable = false, precision = 5, scale = 2)
     private BigDecimal humidity = DEFAULT_HUMIDITY;
+
+    @Column(name = "last_activity_at", nullable = false)
+    private Instant lastActivityAt = Instant.now();
+
+    @Column(name = "last_decay_at")
+    private Instant lastDecayAt;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -137,9 +148,35 @@ public class Member extends BaseTimeEntity {
 
     /** 습도 변경 시 나무 등급도 같이 갱신 */
     public void changeHumidity(BigDecimal humidity) {
-        this.humidity = humidity;
-        this.grade = TreeGrade.fromHumidity(humidity);
+        this.humidity = humidity
+                .max(BigDecimal.ZERO)
+                .min(HumidityPolicy.MAX);
+        this.grade = TreeGrade.fromHumidity(this.humidity);
     }
+    /**활동 시간 기록 메서드 추가 */
+    public void recordQaActivity(Instant now) {
+        this.lastActivityAt = now;
+        this.lastDecayAt = null;
+    }
+
+    /**
+     * 미활동 감점 메서드 추가
+     */
+    public void applyInactivityDecay(Instant now) {
+        if (humidity.compareTo(HumidityPolicy.DECAY_FLOOR) <= 0) {
+            return;
+        }
+        if (now.isBefore(lastActivityAt.plus(HumidityPolicy.INACTIVE_PERIOD))) {
+            return;
+        }
+        if (lastDecayAt != null && now.isBefore(lastDecayAt.plus(HumidityPolicy.DECAY_INTERVAL))) {
+            return;
+        }
+        changeHumidity(humidity.subtract(HumidityPolicy.DECAY).max(HumidityPolicy.DECAY_FLOOR));
+
+        lastDecayAt = now;
+    }
+
 
     /** 습도 감소 (0 미만으로는 내려가지 않음). 실제로 감소한 양을 반환 */
     public BigDecimal decreaseHumidity(BigDecimal amount) {
