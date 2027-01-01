@@ -215,7 +215,7 @@ public class AdminReportService {
     }
 
     private Member findSuspect(Report report) {
-        return memberRepository.findById(report.getSuspectId())
+        return memberRepository.findByIdForUpdate(report.getSuspectId())
                 .orElseThrow(() -> new BusinessException(ReportErrorCode.SUSPECT_NOT_FOUND));
     }
 

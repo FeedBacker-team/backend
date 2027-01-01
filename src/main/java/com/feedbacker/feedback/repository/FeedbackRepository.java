@@ -21,6 +21,15 @@ import java.util.UUID;
 @Repository
 public interface FeedbackRepository extends JpaRepository<Feedback, UUID> {
 
+    interface ReviewTarget {
+        UUID getId();
+        UUID getPostId();
+    }
+
+    // 검수 전에는 ID만 읽는다. 실제 상태는 모집글 잠금을 얻은 후 피드백을 잠그며 읽는다.
+    @Query("select f.id as id, f.feedbackPost.id as postId from Feedback f where f.id = :id")
+    Optional<ReviewTarget> findReviewTarget(@Param("id") UUID id);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select f from Feedback f where f.id = :id")
     Optional<Feedback> findByIdForUpdate(@Param("id") UUID id);

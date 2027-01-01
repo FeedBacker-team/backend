@@ -5,6 +5,7 @@ import com.feedbacker.feedback.service.FeedbackService;
 import com.feedbacker.feedbackpost.domain.FeedbackPost;
 import com.feedbacker.member.AcornWalletService;
 import com.feedbacker.member.MemberService;
+import com.feedbacker.member.humidity.HumidityService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -18,13 +19,18 @@ public class FeedbackPostCompleteService {
     private final MemberService memberService;
     private final AcornWalletService acornWalletService;
     private final AcornHistoryService acornHistoryService;
+    private final HumidityService humidityService;
 
     /** 모집글 완료 처리 + 작성자에게 남은 예치 도토리 환급. 모집글 락을 잡은 트랜잭션 안에서 호출한다 */
     public void complete(FeedbackPost feedbackPost) {
         UUID writerId = feedbackPost.getWriterId();
         feedbackPost.complete();
         // 환급 = 예치 - (승인 수 * 건당 보상)
-        int refundAcorn = feedbackPost.getDepositAcorn() - getPaidAcorn(feedbackPost);
+        int acceptedCount = feedbackService.countAcceptedFeedbacks(feedbackPost.getId());
+        if (!feedbackPost.isDeleted()) {
+            humidityService.rewardCompletedQa(writerId, acceptedCount);
+        }
+        int refundAcorn = feedbackPost.getDepositAcorn() - acceptedCount * feedbackPost.getRewardAcorn();
         if (refundAcorn > 0) {
             acornWalletService.earn(writerId, refundAcorn);
             acornHistoryService.recordRefund(memberService.getMember(writerId), feedbackPost.getId(), refundAcorn);

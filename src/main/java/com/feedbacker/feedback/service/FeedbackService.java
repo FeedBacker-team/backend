@@ -53,6 +53,12 @@ public class FeedbackService {
                 ));
     }
 
+    public UUID getReviewPostId(UUID feedbackId) {
+        return feedbackRepository.findReviewTarget(feedbackId)
+                .orElseThrow(() -> new BusinessException(FeedbackErrorCode.FEEDBACK_NOT_FOUND))
+                .getPostId();
+    }
+
     public Feedback getFeedbackForUpdate(UUID feedbackId) {
         return feedbackRepository.findByIdForUpdate(feedbackId)
                 .orElseThrow(() -> new BusinessException(

@@ -5,7 +5,7 @@ import com.feedbacker.feedback.domain.Feedback;
 import com.feedbacker.feedbackpost.domain.FeedbackPost;
 import com.feedbacker.member.AcornWalletService;
 import com.feedbacker.member.Member;
-import com.feedbacker.member.MemberService;
+import com.feedbacker.member.humidity.HumidityService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class FeedbackRewardService {
 
-    private final MemberService memberService;
+    private final HumidityService humidityService;
     private final AcornWalletService acornWalletService;
     private final AcornHistoryService acornHistoryService;
 
@@ -23,7 +23,8 @@ public class FeedbackRewardService {
         if (!feedback.hasTester()) {
             return;
         }
-        Member tester = memberService.getMember(feedback.getTesterId());
+        Member tester = humidityService.getForUpdate(feedback.getTesterId());
+        humidityService.rewardFeedback(tester, feedback.getStatus(), feedbackPost.isDeleted());
         acornWalletService.earn(tester.getId(), feedbackPost.getRewardAcorn());
         acornHistoryService.recordReward(tester, feedback, feedbackPost);
     }

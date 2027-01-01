@@ -42,7 +42,7 @@ class BanRevertTest {
     void setUp() {
         member = Member.createEmailMember("ban@example.com", "password");
         ReflectionTestUtils.setField(member, "id", suspectId);
-        when(members.findById(suspectId)).thenReturn(Optional.of(member));
+        when(members.findByIdForUpdate(suspectId)).thenReturn(Optional.of(member));
     }
 
     @Test
