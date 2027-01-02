@@ -28,7 +28,7 @@ import static org.mockito.Mockito.when;
         "spring.flyway.enabled=false"
 })
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({GoogleAuthService.class, WithdrawnMemberService.class, AcornWalletService.class, AcornHistoryService.class})
+@Import({GoogleAuthService.class, SocialAuthService.class, WithdrawnMemberService.class, AcornWalletService.class, AcornHistoryService.class})
 @DisplayName("3-2 구글 로그인")
 class GoogleAuthServiceTest {
 

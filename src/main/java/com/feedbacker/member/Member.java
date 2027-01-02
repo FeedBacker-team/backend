@@ -127,9 +127,9 @@ public class Member extends BaseTimeEntity {
         return new Member(email, null, AuthProvider.KAKAO, kakaoId);
     }
 
-    /** 구글 회원가입 (email은 null 가능) */
-    public static Member createGoogleMember(String googleId, String email) {
-        return new Member(email, null, AuthProvider.GOOGLE, googleId);
+    /** 구글·네이버 회원가입 (email은 null 가능) */
+    public static Member createSocialMember(AuthProvider provider, String providerId, String email) {
+        return new Member(email, null, provider, providerId);
     }
 
     /** 4-2 기본 프로필 설정 (links는 서비스에서 검증한 값, 최대 3개) */

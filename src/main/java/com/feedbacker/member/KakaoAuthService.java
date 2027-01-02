@@ -52,9 +52,10 @@ public class KakaoAuthService {
         // 탈퇴 후 30일이 지나지 않은 카카오 계정·이메일이면 막음
         withdrawnMemberService.validateCanSignUp(email, kakaoId);
         // 같은 이메일로 이미 이메일 가입한 계정이 있으면 막음 (계정 자동 연결은 하지 않음)
-        if (email != null && memberRepository.existsByEmail(email)) {
-            throw new CustomException(HttpStatus.CONFLICT,
-                    "이미 이메일로 가입된 계정입니다. 이메일로 로그인해 주세요.");
+        if (email != null) {
+            memberRepository.findByEmail(email).ifPresent(member -> {
+                throw new CustomException(HttpStatus.CONFLICT, member.getProvider().alreadySignedUpMessage());
+            });
         }
         Member member = memberRepository.save(Member.createKakaoMember(kakaoId, email));
         acornWalletService.createForNewMember(member);

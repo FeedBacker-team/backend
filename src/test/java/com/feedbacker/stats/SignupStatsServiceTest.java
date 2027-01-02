@@ -59,9 +59,9 @@ class SignupStatsServiceTest {
         List<DailySignupStats> result = service.getDaily(DAY1, DAY3);
 
         assertThat(result).containsExactly(
-                new DailySignupStats(DAY1, 3, Map.of(WEB, 2L, IOS, 1L, ANDROID, 0L), Map.of(EMAIL, 1L, KAKAO, 2L, GOOGLE, 0L), 1, 4),
-                new DailySignupStats(DAY2, 0, Map.of(WEB, 0L, IOS, 0L, ANDROID, 0L), Map.of(EMAIL, 0L, KAKAO, 0L, GOOGLE, 0L), 0, 4),
-                new DailySignupStats(DAY3, 1, Map.of(WEB, 0L, IOS, 0L, ANDROID, 1L), Map.of(EMAIL, 1L, KAKAO, 0L, GOOGLE, 0L), 1, 4));
+                new DailySignupStats(DAY1, 3, Map.of(WEB, 2L, IOS, 1L, ANDROID, 0L), Map.of(EMAIL, 1L, KAKAO, 2L, GOOGLE, 0L, NAVER, 0L), 1, 4),
+                new DailySignupStats(DAY2, 0, Map.of(WEB, 0L, IOS, 0L, ANDROID, 0L), Map.of(EMAIL, 0L, KAKAO, 0L, GOOGLE, 0L, NAVER, 0L), 0, 4),
+                new DailySignupStats(DAY3, 1, Map.of(WEB, 0L, IOS, 0L, ANDROID, 1L), Map.of(EMAIL, 1L, KAKAO, 0L, GOOGLE, 0L, NAVER, 0L), 1, 4));
     }
 
     @Test

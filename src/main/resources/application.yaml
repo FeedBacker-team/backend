@@ -72,6 +72,12 @@ google:
   # 요청에서 받을 수 있는 redirect_uri 목록 (쉼표로 구분, 비밀값 아님)
   allowed-redirect-uris: ${GOOGLE_ALLOWED_REDIRECT_URIS:http://localhost:3000/oauth/google/callback,https://feedbacker-team-dev.vercel.app/oauth/google/callback,https://feedbacker.co.kr/oauth/google/callback}
 
+naver:
+  # 네이버 로그인 (client-secret은 비밀값! 파일에 직접 적지 말고 환경변수로만 설정)
+  # 콜백 주소는 네이버 개발자센터에 등록된 값으로 확인하므로 여기에 적지 않는다
+  client-id: ${NAVER_CLIENT_ID:}
+  client-secret: ${NAVER_CLIENT_SECRET:}
+
 withdrawal:
   # 탈퇴 기록(재가입 제한) 해시용 비밀키. 배포 서버는 WITHDRAWAL_HASH_SECRET 환경변수로 따로 지정 (없으면 JWT 비밀키 사용)
   hash-secret: ${WITHDRAWAL_HASH_SECRET:${jwt.secret}}

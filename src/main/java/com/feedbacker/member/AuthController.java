@@ -11,6 +11,7 @@ import com.feedbacker.member.dto.KakaoAuthResponse;
 import com.feedbacker.member.dto.KakaoLoginRequest;
 import com.feedbacker.member.dto.LoginRequest;
 import com.feedbacker.member.dto.MessageResponse;
+import com.feedbacker.member.dto.NaverLoginRequest;
 import com.feedbacker.member.dto.PasswordResetRequest;
 import com.feedbacker.member.dto.SignUpRequest;
 import com.feedbacker.member.dto.SocialAuthResponse;
@@ -36,6 +37,7 @@ public class AuthController {
     private final AuthService authService;
     private final KakaoAuthService kakaoAuthService;
     private final GoogleAuthService googleAuthService;
+    private final NaverAuthService naverAuthService;
     private final PasswordResetService passwordResetService;
     private final RefreshTokenCookieFactory cookieFactory;
 
@@ -91,8 +93,20 @@ public class AuthController {
     public ResponseEntity<SocialAuthResponse> loginGoogle(
             @Valid @RequestBody GoogleLoginRequest request,
             @RequestHeader(name = ClientPlatform.HEADER, required = false) String platform) {
-        GoogleAuthService.GoogleLoginResult result = googleAuthService.login(
+        SocialAuthService.SocialLoginResult result = googleAuthService.login(
                 request.authorizationCode(), request.redirectUri(), ClientPlatform.fromHeader(platform));
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookieFactory.create(result.refreshToken()).toString())
+                .body(result.response());
+    }
+
+    // 3-3. 네이버 소셜 로그인 및 자동 가입
+    @PostMapping("/naver")
+    public ResponseEntity<SocialAuthResponse> loginNaver(
+            @Valid @RequestBody NaverLoginRequest request,
+            @RequestHeader(name = ClientPlatform.HEADER, required = false) String platform) {
+        SocialAuthService.SocialLoginResult result = naverAuthService.login(
+                request.authorizationCode(), request.state(), ClientPlatform.fromHeader(platform));
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookieFactory.create(result.refreshToken()).toString())
                 .body(result.response());
