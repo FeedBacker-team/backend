@@ -6,12 +6,14 @@ import com.feedbacker.member.dto.EmailVerificationRequest;
 import com.feedbacker.member.dto.EmailVerificationResponse;
 import com.feedbacker.member.dto.EmailVerifyRequest;
 import com.feedbacker.member.dto.EmailVerifyResponse;
+import com.feedbacker.member.dto.GoogleLoginRequest;
 import com.feedbacker.member.dto.KakaoAuthResponse;
 import com.feedbacker.member.dto.KakaoLoginRequest;
 import com.feedbacker.member.dto.LoginRequest;
 import com.feedbacker.member.dto.MessageResponse;
 import com.feedbacker.member.dto.PasswordResetRequest;
 import com.feedbacker.member.dto.SignUpRequest;
+import com.feedbacker.member.dto.SocialAuthResponse;
 import com.feedbacker.member.dto.TokenRefreshResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,7 @@ public class AuthController {
     private final EmailVerificationService emailVerificationService;
     private final AuthService authService;
     private final KakaoAuthService kakaoAuthService;
+    private final GoogleAuthService googleAuthService;
     private final PasswordResetService passwordResetService;
     private final RefreshTokenCookieFactory cookieFactory;
 
@@ -77,6 +80,18 @@ public class AuthController {
             @Valid @RequestBody KakaoLoginRequest request,
             @RequestHeader(name = ClientPlatform.HEADER, required = false) String platform) {
         KakaoAuthService.KakaoLoginResult result = kakaoAuthService.login(
+                request.authorizationCode(), request.redirectUri(), ClientPlatform.fromHeader(platform));
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookieFactory.create(result.refreshToken()).toString())
+                .body(result.response());
+    }
+
+    // 3-2. 구글 소셜 로그인 및 자동 가입
+    @PostMapping("/google")
+    public ResponseEntity<SocialAuthResponse> loginGoogle(
+            @Valid @RequestBody GoogleLoginRequest request,
+            @RequestHeader(name = ClientPlatform.HEADER, required = false) String platform) {
+        GoogleAuthService.GoogleLoginResult result = googleAuthService.login(
                 request.authorizationCode(), request.redirectUri(), ClientPlatform.fromHeader(platform));
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookieFactory.create(result.refreshToken()).toString())
