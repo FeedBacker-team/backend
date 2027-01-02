@@ -74,6 +74,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/users/check-nickname").permitAll()
                         // 내 프로젝트 목록은 로그인 필수 (아래 공개 규칙보다 먼저 와야 함)
                         .requestMatchers(HttpMethod.GET, "/api/users/me/projects").authenticated()
+                        // 내 프로필 조회는 로그인 필수 (아래 공개 규칙보다 먼저 와야 함)
+                        .requestMatchers(HttpMethod.GET, "/api/users/me/profile").authenticated()
+                        // 다른 사용자 프로필은 비로그인 열람 가능
+                        .requestMatchers(HttpMethod.GET, "/api/users/{userId}/profile").permitAll()
                         // 프로젝트 목록·상세는 비로그인 열람 가능
                         .requestMatchers(HttpMethod.GET, "/api/projects/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/projects/{projectId}/views").permitAll()

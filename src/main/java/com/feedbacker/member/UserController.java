@@ -10,10 +10,13 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/users")
@@ -40,11 +43,19 @@ public class UserController {
         return ResponseEntity.ok(memberService.updateProfile(user.getMemberId(), request));
     }
 
+    // 4-7. 내 프로필 조회 (로그인 필수)
     @GetMapping("/me/profile")
     public ResponseEntity<ProfileResponse> getProfile(
             @AuthenticationPrincipal CustomUserDetails user
     )  {
         return ResponseEntity.ok(memberService.getProfile(user.getMemberId()));
+    }
+
+    // 4-3. 다른 사용자 프로필 조회 (로그인 없이 가능)
+    // "/me/profile"이 이 주소보다 우선해서 연결되므로 내 프로필 조회와 겹치지 않음
+    @GetMapping("/{userId}/profile")
+    public ResponseEntity<PublicProfileResponse> getPublicProfile(@PathVariable UUID userId) {
+        return ResponseEntity.ok(memberService.getPublicProfile(userId));
     }
 
     // 4-4. 회원 탈퇴 (로그인 필수). 성공하면 refreshToken 쿠키도 삭제

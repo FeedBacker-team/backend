@@ -28,7 +28,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-import static com.feedbacker.project.domain.ProjectTag.WEB;
+import static com.feedbacker.project.domain.ProjectTag.FINTECH;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -65,7 +65,7 @@ class FeedbackPurgeServiceTest {
         purgeService = new FeedbackPurgeService(feedbackRepository, questionAnswerRepository, storageService);
         Member writer = memberRepository.save(Member.createEmailMember("writer@example.com", "test-password"));
         Project project = projectRepository.save(Project.create(
-                writer, "프로젝트", "설명", List.of(WEB),
+                writer, "프로젝트", "설명", List.of(FINTECH),
                 "https://example.com", "https://example.com/thumbnail.png"));
         LocalDateTime now = LocalDateTime.now();
         post = feedbackPostRepository.save(FeedbackPost.builder()
