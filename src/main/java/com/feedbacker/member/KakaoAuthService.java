@@ -1,15 +1,16 @@
 package com.feedbacker.member;
 
+import com.feedbacker.global.outbox.OutboxService;
 import com.feedbacker.global.common.ClientPlatform;
 import com.feedbacker.global.common.CustomException;
 import com.feedbacker.member.dto.KakaoAuthResponse;
 import com.feedbacker.member.dto.KakaoUserInfoResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.Optional;
 
 @Service
@@ -21,7 +22,7 @@ public class KakaoAuthService {
     private final AcornWalletService acornWalletService;
     private final AuthTokenService authTokenService;
     private final WithdrawnMemberService withdrawnMemberService;
-    private final ApplicationEventPublisher eventPublisher;
+    private final OutboxService outboxService;
 
     /** 3-1 카카오 로그인 (처음이면 자동 가입) */
     @Transactional
@@ -58,7 +59,7 @@ public class KakaoAuthService {
         }
         Member member = memberRepository.save(Member.createKakaoMember(kakaoId, email));
         acornWalletService.createForNewMember(member);
-        eventPublisher.publishEvent(new MemberSignedUpEvent(member.getId(), member.getProvider(), platform));
+        outboxService.record(new MemberSignedUpEvent(member.getId(), member.getProvider(), platform, Instant.now()));
         return member;
     }
 
