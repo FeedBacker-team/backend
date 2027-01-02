@@ -70,7 +70,7 @@ google:
   client-secret: ${GOOGLE_CLIENT_SECRET:}
   redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:3000/oauth/google/callback}
   # 요청에서 받을 수 있는 redirect_uri 목록 (쉼표로 구분, 비밀값 아님)
-  allowed-redirect-uris: ${GOOGLE_ALLOWED_REDIRECT_URIS:http://localhost:3000/oauth/google/callback,https://feedbacker-team-dev.vercel.app/oauth/google/callback,https://feedbacker.co.kr/oauth/google/callback}
+  allowed-redirect-uris: ${GOOGLE_ALLOWED_REDIRECT_URIS:http://localhost:3000/oauth/google/callback,https://feedbacker-team-dev.vercel.app/oauth/google/callback,https://dev.feedbacker.co.kr/oauth/google/callback,https://feedbacker.co.kr/oauth/google/callback}
 
 naver:
   # 네이버 로그인 (client-secret은 비밀값! 파일에 직접 적지 말고 환경변수로만 설정)
