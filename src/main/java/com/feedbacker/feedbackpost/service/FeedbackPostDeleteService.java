@@ -2,6 +2,7 @@ package com.feedbacker.feedbackpost.service;
 
 import com.feedbacker.feedback.domain.Feedback;
 import com.feedbacker.feedback.domain.type.FeedbackStatus;
+import com.feedbacker.feedback.objection.app.usecase.AcceptObjectionByWriterWithdrawalUseCase;
 import com.feedbacker.feedback.service.FeedbackRewardService;
 import com.feedbacker.feedback.service.FeedbackService;
 import com.feedbacker.feedbackpost.domain.FeedbackPost;
@@ -46,6 +47,7 @@ public class FeedbackPostDeleteService {
     private final FeedbackPostCompleteService feedbackPostCompleteService;
     private final SupabaseStorageService storageService;
     private final EntityManager entityManager;
+    private final AcceptObjectionByWriterWithdrawalUseCase acceptObjectionByWriterWithdrawalUseCase;
 
     /**
      * 모집글을 바로 삭제하고 정산한다.
@@ -222,8 +224,9 @@ public class FeedbackPostDeleteService {
     private List<Feedback> acceptObjections(FeedbackPost feedbackPost) {
         List<Feedback> feedbacks = feedbackService.getObjectedFeedbacksForUpdate(feedbackPost.getId());
         for (Feedback feedback : feedbacks) {
-            feedback.acceptObjectionByWriterWithdrawal(feedbackPost.getRewardAcorn());
+            feedback.acceptObjection(feedbackPost.getRewardAcorn());
             feedbackRewardService.payReward(feedback, feedbackPost);
+            acceptObjectionByWriterWithdrawalUseCase.execute(feedback.getId());
         }
         return feedbacks;
     }

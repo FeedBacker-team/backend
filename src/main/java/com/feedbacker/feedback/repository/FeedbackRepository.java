@@ -40,6 +40,10 @@ public interface FeedbackRepository extends JpaRepository<Feedback, UUID> {
     @EntityGraph(attributePaths = "tester")
     List<Feedback> findAllByFeedbackPost_Id(UUID feedbackPostId);
 
+    /** 피드백의 모집글 id. 피드백이 없거나 모집글이 삭제됐으면 빈 값 (엔티티를 영속성 컨텍스트에 올리지 않는다) */
+    @Query("select f.feedbackPost.id from Feedback f where f.id = :id")
+    Optional<UUID> findFeedbackPostIdById(@Param("id") UUID id);
+
     boolean existsByFeedbackPost_IdAndStatus(UUID feedbackPostId, FeedbackStatus status);
 
     boolean existsByFeedbackPost_IdAndStatusIn(UUID feedbackPostId, Collection<FeedbackStatus> statuses);

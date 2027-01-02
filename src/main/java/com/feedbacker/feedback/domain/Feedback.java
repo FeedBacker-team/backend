@@ -1,9 +1,7 @@
 package com.feedbacker.feedback.domain;
 
-import com.feedbacker.feedback.domain.dto.request.FeedbackObjectRequest;
 import com.feedbacker.feedback.domain.dto.request.FeedbackRejectRequest;
 import com.feedbacker.feedback.domain.type.FeedbackStatus;
-import com.feedbacker.feedback.domain.type.ObjectType;
 import com.feedbacker.feedback.domain.type.RejectType;
 import com.feedbacker.feedback.exception.FeedbackErrorCode;
 import com.feedbacker.feedbackpost.domain.FeedbackPost;
@@ -80,19 +78,6 @@ public class Feedback extends BaseTimeEntity {
     /** 거부 상세 사유 */
     @Column(columnDefinition = "TEXT")
     private String rejectDetail;
-
-    /** 거부를 이의제기 할 시 유형 */
-    @Enumerated(EnumType.STRING)
-    @Column
-    private ObjectType objectType;
-
-    /** 거부를 이의제기 할 시 상세 사유 */
-    @Column(columnDefinition = "TEXT")
-    private String objectReason;
-
-    /** 이의제기 검토 결과 */
-    @Column(columnDefinition = "TEXT")
-    private String objectResult;
 
     /** 피드백 모집글에 참여한 시각 */
     @Column(nullable = false)
@@ -187,22 +172,32 @@ public class Feedback extends BaseTimeEntity {
         this.status = FeedbackStatus.REJECTED;
     }
 
-    public void object(UUID memberId, FeedbackObjectRequest request) {
-        // 피드백 작성자인지 검증
-        if (!isTester(memberId)) {
-            throw new BusinessException(FeedbackErrorCode.FEEDBACK_ACCESS_DENIED);
-        }
+    /** 거절된 피드백을 '이의제기' 상태로 바꾼다. 신청자(테스터 본인) 검증은 이의제기 쪽에서 한다 */
+    public void markObjected() {
         // 피드백 상태가 '거절'상태가 아닌지 검증
         if (this.status != FeedbackStatus.REJECTED) {
             throw new BusinessException(FeedbackErrorCode.FEEDBACK_NOT_REJECTED);
         }
-        // 이전에 이의제기를 작성했는지 검증
-        if (this.objectReason != null) {
-            throw new BusinessException(FeedbackErrorCode.OBJECTION_ALREADY_SUBMITTED);
-        }
-        this.objectReason = request.objectReason();
-        this.objectType = request.objectType();
         this.status = FeedbackStatus.OBJECTED;
+    }
+
+    /** 어드민이 이의제기를 인용한다 (거절 번복). 보상은 플랫폼이 지급한다 */
+    public void acceptObjection(Integer rewardAcorn) {
+        validateObjected();
+        this.rewardAcorn = rewardAcorn;
+        this.status = FeedbackStatus.OBJECTION_ACCEPTED;
+    }
+
+    /** 어드민이 이의제기를 기각한다 (거절 확정) */
+    public void rejectObjection() {
+        validateObjected();
+        this.status = FeedbackStatus.OBJECTION_REJECTED;
+    }
+
+    private void validateObjected() {
+        if (this.status != FeedbackStatus.OBJECTED) {
+            throw new BusinessException(FeedbackErrorCode.FEEDBACK_NOT_OBJECTED);
+        }
     }
 
     public void submit(List<QuestionAnswer> answers) {
@@ -265,26 +260,11 @@ public class Feedback extends BaseTimeEntity {
     }
 
     /**
-     * 모집글 작성자 탈퇴로 '이의제기' 피드백을 어드민 검토 없이 인용 처리
-     */
-    public void acceptObjectionByWriterWithdrawal(Integer rewardAcorn) {
-        if (this.status != FeedbackStatus.OBJECTED) {
-            throw new BusinessException(FeedbackErrorCode.FEEDBACK_NOT_OBJECTED);
-        }
-        this.rewardAcorn = rewardAcorn;
-        this.objectResult = "모집글 작성자 탈퇴로 이의제기가 자동 인용되었습니다.";
-        this.status = FeedbackStatus.OBJECTION_ACCEPTED;
-    }
-
-    /**
      * 테스터 탈퇴로 '이의제기' 피드백을 취소하고 거절 상태로 되돌린다 (거절 확정).
-     * 이의제기 유형·사유는 기록으로 남긴다
+     * 이의제기 기록은 objection 모듈에 '취소'로 남는다
      */
     public void cancelObjectionByTesterWithdrawal() {
-        if (this.status != FeedbackStatus.OBJECTED) {
-            throw new BusinessException(FeedbackErrorCode.FEEDBACK_NOT_OBJECTED);
-        }
-        this.objectResult = "테스터 탈퇴로 이의제기가 취소되었습니다.";
+        validateObjected();
         this.status = FeedbackStatus.REJECTED;
     }
 
