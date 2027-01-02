@@ -64,6 +64,14 @@ kakao:
   # 회원 탈퇴 시 카카오 연결 끊기에 사용 (비밀값! 파일에 직접 적지 말고 환경변수로만 설정)
   admin-key: ${KAKAO_ADMIN_KEY:}
 
+google:
+  # 구글 로그인 (client-secret은 비밀값! 파일에 직접 적지 말고 환경변수로만 설정)
+  client-id: ${GOOGLE_CLIENT_ID:}
+  client-secret: ${GOOGLE_CLIENT_SECRET:}
+  redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:3000/oauth/google/callback}
+  # 요청에서 받을 수 있는 redirect_uri 목록 (쉼표로 구분, 비밀값 아님)
+  allowed-redirect-uris: ${GOOGLE_ALLOWED_REDIRECT_URIS:http://localhost:3000/oauth/google/callback,https://feedbacker-team-dev.vercel.app/oauth/google/callback,https://feedbacker.co.kr/oauth/google/callback}
+
 withdrawal:
   # 탈퇴 기록(재가입 제한) 해시용 비밀키. 배포 서버는 WITHDRAWAL_HASH_SECRET 환경변수로 따로 지정 (없으면 JWT 비밀키 사용)
   hash-secret: ${WITHDRAWAL_HASH_SECRET:${jwt.secret}}
